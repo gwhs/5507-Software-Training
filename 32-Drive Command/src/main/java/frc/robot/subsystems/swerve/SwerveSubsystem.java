@@ -97,6 +97,7 @@ public class SwerveSubsystem extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder
   private final SwerveRequest.ApplyRobotVelocity m_pathApplyRobotSpeeds =
       new SwerveRequest.ApplyRobotVelocity().withDriveRequestType(DriveRequestType.Velocity);
 
+  private final SwerveSubsystem drivetrain = new SwerveSubsystem();
   /**
    * Constructs a CTRE SwerveDrivetrain using the specified constants.
    *
@@ -124,6 +125,14 @@ switch(RobotContainer.getRobot()) {
   backRight = TunerConstants_mk4n.BackRight;
   break;
   case KITBOT;
+  drivetrainConstants = TunerConstants_Mk4i.DrivetrainConstants;
+  frontLeft = TunerConstants_Mk4i.FrontLeft;
+  frontRight = TunerConstants_Mk4i.FrontRight;
+  backLeft = TunerConstants_Mk4i.BackLeft;
+  backRight = TunerConstants_Mk4i.BackRight;
+  break;
+  default;
+  break;
 }
 
       super(TalonFX::new, TalonFX::new, CANcoder::new, drivetrainConstants, modules);
