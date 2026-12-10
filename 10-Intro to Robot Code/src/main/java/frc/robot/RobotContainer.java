@@ -16,10 +16,13 @@ import frc.robot.commands.autonomous.Path;
 import frc.robot.subsystems.RobotVisualizer;
 import frc.robot.subsystems.arm.ArmConstants;
 import frc.robot.subsystems.arm.ArmSubsystem;
+import frc.robot.subsystems.climb.ClimbConstants;
+import frc.robot.subsystems.climb.ClimbSubsystem;
 import frc.robot.subsystems.elevator.ElevatorConstants;
 import frc.robot.subsystems.elevator.ElevatorSubsystem;
 import frc.robot.subsystems.endEffector.EndEffectorConstants;
 import frc.robot.subsystems.endEffector.EndEffectorSubsystem;
+import frc.robot.subsystems.groundIntake.GroundIntakeConstants;
 import frc.robot.subsystems.groundIntake.GroundIntakeSubsystem;
 import frc.robot.subsystems.swerve.SwerveSubsystem;
 import frc.robot.subsystems.swerve.TunerConstants_Comp;
@@ -30,7 +33,7 @@ public class RobotContainer {
   private final ArmSubsystem arm = new ArmSubsystem();
   private final GroundIntakeSubsystem groundIntake = new GroundIntakeSubsystem();
   private final EndEffectorSubsystem endEffector = new EndEffectorSubsystem();
-
+  private final ClimbSubsystem climb = new ClimbSubsystem();
   private final RobotVisualizer robotVisualizer = new RobotVisualizer(elevator, arm, groundIntake);
 
   private final CommandXboxController controller = new CommandXboxController(0);
@@ -79,8 +82,19 @@ public class RobotContainer {
         endEffector.runVoltage(0)
       )
     ).withInterruptBehavior(InterruptionBehavior.kCancelIncoming);
-
-
+  }
+    
+public Command climb() {
+  return Commands.sequence(
+    Commands.parallel(
+      elevator.runHeight(0),
+      arm.runAngle(ArmConstants.PREP_CLIMB_ANGLE),
+      groundIntake.setAngleAndAmp(GroundIntakeConstants.CLIMB_ANGLE, 0, 0),
+      endEffector.runVoltage(0)),
+  climb.runPosition(ClimbConstants.LATCH_CLIMB_POSITION),
+  Commands.idle()
+  ).withInterruptBehavior(InterruptionBehavior.kCancelIncoming).withName("Climb");
+}
 
         // TODO:
         // Command 1: In parallel: (Commands.parallel())
@@ -92,5 +106,4 @@ public class RobotContainer {
         //     Command 4a: retract elevator to ElevatorConstants.STOW_METER
         //     Command 4b: rotate arm to ArmConstants.ARM_STOW_ANGLE
         //     Command 4c: spin endeffector at 0 volts
-  }
-}
+        
