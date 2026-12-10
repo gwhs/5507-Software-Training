@@ -4,6 +4,8 @@
 
 package frc.robot.subsystems;
 
+import static edu.wpi.first.units.Units.Volts;
+
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusSignal;
@@ -16,6 +18,8 @@ import com.fasterxml.jackson.databind.ser.std.StaticListSerializerBase;
 
 import dev.doglog.DogLog;
 import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.system.plant.DCMotor;
+import edu.wpi.first.math.system.plant.LinearSystemId;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.units.measure.Temperature;
@@ -23,6 +27,8 @@ import edu.wpi.first.units.measure.Velocity;
 import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
+import edu.wpi.first.wpilibj.RobotController;
+import edu.wpi.first.wpilibj.simulation.DCMotorSim;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
@@ -67,11 +73,31 @@ public class ShooterSubsystem extends SubsystemBase {
     motorVelocity = motor.getVelocity();
 
     BaseStatusSignal.setUpdateFrequencyForAll(50, motorVoltage, motorTemp, motorStatorCurrent, motorVelocity);
+  }
+        
+  private static final double kGearRatio= 1.0;
+  private final DCMotorSim motorSimModel = 
+      new DCMotorSim(
+        LinearSystemId.createDCMotorSystem(DCMotor.getKrakenX60Foc(1), 0.001, kGearRatio),
+        DCMotor.getKrakenX60Foc(1));
+
+  @Override
+  public void simulationPeriodic(){
+    var talonFXSim = motor.getSimState();
+
+    talonFXSim.setSupplyVoltage(RobotController.getBatteryVoltage());
+
+    double motorVoltage = talonFXSim.getMotorVoltage();
+
+    motorSimModel.setInputVoltage(motorVoltage.in(Volts));
+    motorSimModel.update(0.020);
+
+    talonFXSim.setRawRotorPosition(motorSimModel.getAngularPosition().times(kGearRatio));
+    talonFXSim.setRotorVelocity(motorSimModel.getAngularPosition().times(kGearRatio).magnitude());
 
   }
 
-  @Override
-  public void periodic() {
+   public void periodic() {
         // This method will be called once per scheduler run
         //motor.setVoltage(1);
         //motor1.setVoltage(1);
